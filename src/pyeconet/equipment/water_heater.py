@@ -72,6 +72,20 @@ class WaterHeaterOperationMode(enum.IntEnum):
             return WaterHeaterOperationMode.UNKNOWN
 
 
+# Rheem/Richmond @TYPE strings (WaterHeater.generic_type) known to identify
+# gas-fired units. "gasWaterHeater" and "tanklessWaterHeater" are
+# long-standing; "eagleWaterHeater" is Rheem's gas tankless "Eagle" line,
+# confirmed via a live device's raw EcoNet API payload
+# ("@TYPE": "eagleWaterHeater") reporting as electric-only without this entry.
+GAS_GENERIC_TYPES = frozenset(
+    {
+        "gasWaterHeater",
+        "tanklessWaterHeater",
+        "eagleWaterHeater",
+    }
+)
+
+
 @enum.unique
 class UsageFormat(StrEnum):
     DAILY = "daily"
@@ -177,10 +191,7 @@ class WaterHeater(Equipment):
                 _op_mode = WaterHeaterOperationMode.by_string(_mode)
                 if _op_mode is not WaterHeaterOperationMode.UNKNOWN:
                     if _op_mode is WaterHeaterOperationMode.ELECTRIC_GAS:
-                        if (
-                                self.generic_type == "gasWaterHeater"
-                                or self.generic_type == "tanklessWaterHeater"
-                        ):
+                        if self.generic_type in GAS_GENERIC_TYPES:
                             _supported_modes.append(WaterHeaterOperationMode.GAS)
                         else:
                             _supported_modes.append(
@@ -190,10 +201,7 @@ class WaterHeater(Equipment):
                         _supported_modes.append(_op_mode)
         if self._supports_on_off() and not _supported_modes:
             _supported_modes.append(WaterHeaterOperationMode.OFF)
-            if (
-                    self.generic_type == "gasWaterHeater"
-                    or self.generic_type == "tanklessWaterHeater"
-            ):
+            if self.generic_type in GAS_GENERIC_TYPES:
                 _supported_modes.append(WaterHeaterOperationMode.GAS)
             else:
                 _supported_modes.append(WaterHeaterOperationMode.ELECTRIC_MODE)
@@ -210,10 +218,7 @@ class WaterHeater(Equipment):
         if self._supports_modes():
             return self.modes[self._equipment_info.get("@MODE")["value"]]
         else:
-            if (
-                    self.generic_type == "gasWaterHeater"
-                    or self.generic_type == "tanklessWaterHeater"
-            ):
+            if self.generic_type in GAS_GENERIC_TYPES:
                 return WaterHeaterOperationMode.GAS
             else:
                 return WaterHeaterOperationMode.ELECTRIC_MODE
@@ -313,7 +318,7 @@ class WaterHeater(Equipment):
             )
         except (KeyError, IndexError):
             _LOGGER.error("Failed to determine energy type from response.")
-            if self.generic_type == "gasWaterHeater":
+            if self.generic_type in GAS_GENERIC_TYPES:
                 self._energy_type = "KBTU"
             else:
                 self._energy_type = "KWH"
