@@ -67,11 +67,11 @@ class ThermostatFanSpeed(Enum):
             return ThermostatFanSpeed.AUTO
         elif _cleaned_string == ThermostatFanSpeed.LOW.name.upper():
             return ThermostatFanSpeed.LOW
-        elif _cleaned_string == ThermostatFanSpeed.MEDLO.name.upper():
+        elif _cleaned_string in (ThermostatFanSpeed.MEDLO.name.upper(), "MEDIUM_LO"):
             return ThermostatFanSpeed.MEDLO
         elif _cleaned_string == ThermostatFanSpeed.MEDIUM.name.upper():
             return ThermostatFanSpeed.MEDIUM
-        elif _cleaned_string == ThermostatFanSpeed.MEDHI.name.upper():
+        elif _cleaned_string in (ThermostatFanSpeed.MEDHI.name.upper(), "MEDIUM_HI"):
             return ThermostatFanSpeed.MEDHI
         elif _cleaned_string == ThermostatFanSpeed.HIGH.name.upper():
             return ThermostatFanSpeed.HIGH
@@ -274,7 +274,10 @@ class Thermostat(Equipment):
     @property
     def fan_speed(self) -> Union[ThermostatFanSpeed, None]:
         """Return the current fan speed"""
-        return self.fan_speeds[self._equipment_info.get("@FANSPEED")["value"]]
+        _fan_speed = self._equipment_info.get("@FANSPEED")
+        return ThermostatFanSpeed.by_string(
+            _fan_speed["constraints"]["enumText"][_fan_speed["value"]]
+        )
 
     def set_fan_speed(self, mode: ThermostatFanSpeed):
         """Set the provided mode"""
